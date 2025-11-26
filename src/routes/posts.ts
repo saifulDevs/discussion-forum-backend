@@ -1,6 +1,6 @@
 import express from 'express';
 import RootPost from '../models/RootPost';
-import Operation from '../models/Operation';
+import Comment from '../models/Comment';
 import { protect, AuthRequest } from '../middleware/auth';
 
 const router = express.Router();
@@ -18,9 +18,10 @@ router.get('/', async (req, res) => {
 // Create a root post
 router.post('/', protect, async (req: AuthRequest, res) => {
     try {
-        const { startNumber } = req.body;
+        const { title, content } = req.body;
         const post = new RootPost({
-            startNumber,
+            title,
+            content,
             userId: req.user.id,
         });
         await post.save();
@@ -30,7 +31,7 @@ router.post('/', protect, async (req: AuthRequest, res) => {
     }
 });
 
-// Get a single post with its full operation tree
+// Get a single post with its full comment tree
 router.get('/:id', async (req, res) => {
     try {
         const post = await RootPost.findById(req.params.id).populate('userId', 'username');
@@ -38,17 +39,17 @@ router.get('/:id', async (req, res) => {
             return res.status(404).json({ message: 'Post not found' });
         }
 
-        const operations = await Operation.find({ rootPostId: post._id }).populate('userId', 'username');
-        res.json({ post, operations });
+        const comments = await Comment.find({ rootPostId: post._id }).populate('userId', 'username');
+        res.json({ post, comments });
     } catch (error) {
         res.status(500).json({ message: 'Server error' });
     }
 });
 
-// Add an operation to a post
-router.post('/:id/operations', protect, async (req: AuthRequest, res) => {
+// Add a comment to a post
+router.post('/:id/comments', protect, async (req: AuthRequest, res) => {
     try {
-        const { parentOpId, opType, rightNumber } = req.body;
+        const { parentId, content } = req.body;
         const rootPostId = req.params.id;
 
         const rootPost = await RootPost.findById(rootPostId);
@@ -56,54 +57,25 @@ router.post('/:id/operations', protect, async (req: AuthRequest, res) => {
             return res.status(404).json({ message: 'Root post not found' });
         }
 
-        let leftNumber: number;
-
-        if (parentOpId) {
-            const parentOp = await Operation.findById(parentOpId);
-            if (!parentOp) {
-                return res.status(404).json({ message: 'Parent operation not found' });
+        if (parentId) {
+            const parentComment = await Comment.findById(parentId);
+            if (!parentComment) {
+                return res.status(404).json({ message: 'Parent comment not found' });
             }
-            if (parentOp.rootPostId.toString() !== rootPostId) {
-                return res.status(400).json({ message: 'Parent operation does not belong to this root post' });
+            if (parentComment.rootPostId.toString() !== rootPostId) {
+                return res.status(400).json({ message: 'Parent comment does not belong to this root post' });
             }
-            leftNumber = parentOp.resultNumber;
-        } else {
-            leftNumber = rootPost.startNumber;
         }
 
-        let resultNumber: number;
-        switch (opType) {
-            case 'add':
-                resultNumber = leftNumber + rightNumber;
-                break;
-            case 'sub':
-                resultNumber = leftNumber - rightNumber;
-                break;
-            case 'mul':
-                resultNumber = leftNumber * rightNumber;
-                break;
-            case 'div':
-                if (rightNumber === 0) {
-                    return res.status(400).json({ message: 'Cannot divide by zero' });
-                }
-                resultNumber = leftNumber / rightNumber;
-                break;
-            default:
-                return res.status(400).json({ message: 'Invalid operation type' });
-        }
-
-        const operation = new Operation({
+        const comment = new Comment({
             rootPostId,
-            parentOpId: parentOpId || null,
+            parentId: parentId || null,
             userId: req.user.id,
-            opType,
-            leftNumber,
-            rightNumber,
-            resultNumber,
+            content,
         });
 
-        await operation.save();
-        res.status(201).json(operation);
+        await comment.save();
+        res.status(201).json(comment);
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Server error' });

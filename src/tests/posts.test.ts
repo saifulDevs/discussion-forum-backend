@@ -32,7 +32,7 @@ describe('Posts API', () => {
     });
 
     it('should return 401 when creating post without auth', async () => {
-        const res = await request(app).post('/api/posts').send({ startNumber: 10 });
+        const res = await request(app).post('/api/posts').send({ title: 'Test', content: 'Content' });
         expect(res.status).toBe(401);
     });
 
@@ -48,10 +48,11 @@ describe('Posts API', () => {
         const res = await request(app)
             .post('/api/posts')
             .set('Authorization', `Bearer ${token}`)
-            .send({ startNumber: 42 });
+            .send({ title: 'My Post', content: 'Hello World' });
 
         expect(res.status).toBe(201);
-        expect(res.body.startNumber).toBe(42);
+        expect(res.body.title).toBe('My Post');
+        expect(res.body.content).toBe('Hello World');
         expect(res.body.userId).toBeDefined();
     });
 });

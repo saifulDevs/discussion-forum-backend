@@ -1,13 +1,15 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IRootPost extends Document {
-    startNumber: number;
+    title: string;
+    content: string;
     userId: mongoose.Types.ObjectId;
     createdAt: Date;
 }
 
 const RootPostSchema: Schema = new Schema({
-    startNumber: { type: Number, required: true },
+    title: { type: String, required: true },
+    content: { type: String, required: true },
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     createdAt: { type: Date, default: Date.now },
 });
