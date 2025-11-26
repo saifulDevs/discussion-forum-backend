@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  api:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongo:27017/number-discussions
+      - JWT_SECRET=secret
+    depends_on:
+      - mongo
+
+  client:
+    build: ../discussion-forum-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_APP_API=http://localhost:5000/api
+    depends_on:
+      - api
+
+volumes:
+  mongo-data:
